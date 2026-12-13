@@ -1,25 +1,30 @@
 name: Validate Sigma rules
 
-on:
-  push:
-    branches:
-      - "*"
-  pull_request:
-    branches:
-      - master
+on: [push, pull_request, merge_group, workflow_dispatch]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SIGMA_RULE_SCHEMA_VERSION: v2.1.0
 
 jobs:
-  validate-sigma-rules:
+  sigma-rules-validator:
+    name: sigma-rules-validator
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-        with:
-          fetch-depth: 0
-      - name: Set up Python 3.10
-        uses: actions/setup-python@v3
-        with:
-          python-version: "3.10"
-      - name: Install dependencies
-        run: pip install check-jsonschema
       - name: Validate Sigma rules
-        run: tests/validate-sigma-schema/validate.sh
+        uses: SigmaHQ/sigma-rules-validator@aa3561cf4c5b577330ce4ace97d363853624b29a # v1.1.0
+        with:
+          paths: |-
+            ./rules
+            ./rules-compliance
+            ./rules-dfir
+            ./rules-emerging-threats
+            ./rules-placeholder
+            ./rules-threat-hunting
+          schemaURL: https://raw.githubusercontent.com/SigmaHQ/sigma-specification/refs/tags/${{ env.SIGMA_RULE_SCHEMA_VERSION }}/json-schema/sigma-detection-rule-schema.json
